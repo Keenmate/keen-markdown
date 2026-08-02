@@ -1,0 +1,70 @@
+defmodule KeenMarkdown do
+  @moduledoc """
+  An extensible markdown-superset rendering engine.
+
+  A document is a YAML front-matter block followed by a body that mixes ordinary
+  (GFM) markdown with two extension points:
+
+    * nestable container directives — `:::name{attrs} … :::`
+    * role-flagged code fences — ` ```lang flag `
+
+  Rendering returns a `KeenMarkdown.Output` of **page regions** (head / body / footer)
+  plus deduplicated assets and a table of contents, so a host page shell can place
+  each contribution where it belongs. Code is highlighted server-side (MDEx + Lumis).
+
+  ## Usage
+
+      output = KeenMarkdown.render(File.read!("page.md"))
+
+      output.meta                     # parsed front matter
+      KeenMarkdown.Output.body_html(output)
+      KeenMarkdown.Output.head_html(output)
+      KeenMarkdown.Output.footer_html(output)
+      output.toc                      # [%{level:, id:, text:}]
+
+  ## Extensions
+
+  What `:::name` blocks and fence roles are available is entirely up to the installed
+  extensions. The built-in generic set (`KeenMarkdown.Context.default_extensions/0`)
+  covers layout, cards/callouts, `example` fences, mermaid and Open Graph. A host adds
+  its own — see `KeenMarkdown.Extension`:
+
+      config :keen_markdown, extensions: KeenMarkdown.Context.default_extensions() ++ [MyApp.Foo]
+
+  or per call:
+
+      KeenMarkdown.render(source, extensions: [KeenMarkdown.Extensions.Layout, MyApp.Foo])
+  """
+
+  alias KeenMarkdown.{DirectiveParser, Frontmatter, Output, Renderer}
+
+  @doc """
+  Render a full document string (front matter + body) to a `KeenMarkdown.Output`.
+
+  The parsed front matter is carried on `output.meta` and passed to document hooks;
+  an explicit `:meta` option, if given, takes precedence.
+
+  Options are forwarded to `KeenMarkdown.Context.new/1` (`:extensions`, `:theme`).
+  """
+  @spec render(String.t(), keyword()) :: Output.t()
+  def render(source, opts \\ []) when is_binary(source) do
+    {meta, body} = Frontmatter.split(source)
+    opts = Keyword.put_new(opts, :meta, meta)
+
+    body
+    |> DirectiveParser.parse()
+    |> Renderer.render(opts)
+  end
+
+  @doc """
+  Render a document body that has **already** been split from its front matter.
+
+  Use when the caller parsed front matter itself and wants to pass `:meta` explicitly.
+  """
+  @spec render_body(String.t(), keyword()) :: Output.t()
+  def render_body(body, opts \\ []) when is_binary(body) do
+    body
+    |> DirectiveParser.parse()
+    |> Renderer.render(opts)
+  end
+end
