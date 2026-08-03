@@ -104,4 +104,27 @@ defmodule KeenMarkdown.DirectiveParserTest do
       assert [{:fence, "js", [], "let a = 1\n"}] = DirectiveParser.parse("```js\nlet a = 1\n")
     end
   end
+
+  describe "raw-body directives" do
+    test "capture their body verbatim as a single {:raw, text} child" do
+      src = ":::code{lang=html}\n<x-el a=\"1\">\n  <b>hi</b>\n</x-el>\n:::\n"
+
+      assert [{:directive, "code", %{"lang" => "html"}, [{:raw, raw}]}] =
+               DirectiveParser.parse(src, ["code"])
+
+      assert raw == "<x-el a=\"1\">\n  <b>hi</b>\n</x-el>"
+    end
+
+    test "do not parse `:::` inside the body (balanced nesting survives)" do
+      src = ":::code{lang=md}\n:::demo\n<x-el></x-el>\n:::\nafter\n:::\n"
+
+      assert [{:directive, "code", _, [{:raw, raw}]}] = DirectiveParser.parse(src, ["code"])
+      assert raw == ":::demo\n<x-el></x-el>\n:::\nafter"
+    end
+
+    test "a name not in the raw set still parses as nested markdown" do
+      assert [{:directive, "code", _, [{:markdown, "plain"}]}] =
+               DirectiveParser.parse(":::code\nplain\n:::\n", [])
+    end
+  end
 end

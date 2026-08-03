@@ -36,7 +36,7 @@ defmodule KeenMarkdown do
       KeenMarkdown.render(source, extensions: [KeenMarkdown.Extensions.Layout, MyApp.Foo])
   """
 
-  alias KeenMarkdown.{DirectiveParser, Frontmatter, Output, Renderer}
+  alias KeenMarkdown.{Context, DirectiveParser, Frontmatter, Output, Renderer}
 
   @doc """
   Render a full document string (front matter + body) to a `KeenMarkdown.Output`.
@@ -51,9 +51,7 @@ defmodule KeenMarkdown do
     {meta, body} = Frontmatter.split(source)
     opts = Keyword.put_new(opts, :meta, meta)
 
-    body
-    |> DirectiveParser.parse()
-    |> Renderer.render(opts)
+    render_body(body, opts)
   end
 
   @doc """
@@ -63,8 +61,13 @@ defmodule KeenMarkdown do
   """
   @spec render_body(String.t(), keyword()) :: Output.t()
   def render_body(body, opts \\ []) when is_binary(body) do
+    # Resolve the extension set once so the parser (which raw-captures some directives) and
+    # the renderer's context agree on the exact same list.
+    extensions = Keyword.get_lazy(opts, :extensions, &Context.configured_extensions/0)
+    opts = Keyword.put(opts, :extensions, extensions)
+
     body
-    |> DirectiveParser.parse()
+    |> DirectiveParser.parse(Context.raw_directives(extensions))
     |> Renderer.render(opts)
   end
 end

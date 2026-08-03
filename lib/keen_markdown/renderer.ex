@@ -97,6 +97,10 @@ defmodule KeenMarkdown.Renderer do
     end
   end
 
+  # A raw-body directive's content, if it ever reaches the renderer standalone (its owning
+  # extension normally consumes it): emit as escaped text, never as markdown.
+  defp render_node({:raw, text}, ctx), do: {HTML.esc(text), ctx}
+
   # No markdown transform installed: the one-shot string → HTML path (fastest).
   defp render_node({:markdown, text}, %Context{markdown_hooks: []} = ctx) do
     html = MDEx.to_html!(text, mdex_opts(ctx))

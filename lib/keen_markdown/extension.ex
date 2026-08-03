@@ -43,6 +43,13 @@ defmodule KeenMarkdown.Extension do
   @doc "Directive names (`:::name`) this extension renders."
   @callback directives() :: [String.t()]
 
+  @doc """
+  Directive names whose body is captured **verbatim** (`{:raw, text}`) rather than parsed
+  as nested markdown — for blocks whose content is source code (`:::code`, `:::demo`). Must
+  be a subset of `c:directives/0`.
+  """
+  @callback raw_directives() :: [String.t()]
+
   @doc "Fence keys this extension renders — matched against fence flags, then the language."
   @callback fences() :: [String.t()]
 
@@ -75,8 +82,8 @@ defmodule KeenMarkdown.Extension do
   """
   @callback transform_markdown(MDEx.Document.t(), Context.t()) :: {MDEx.Document.t(), Context.t()}
 
-  @optional_callbacks directives: 0, fences: 0, render: 2, document: 3, finalize: 1,
-                      transform_markdown: 2
+  @optional_callbacks directives: 0, raw_directives: 0, fences: 0, render: 2, document: 3,
+                      finalize: 1, transform_markdown: 2
 
   @doc """
   Convenience `use` that declares the behaviour and defaults the list callbacks to
@@ -90,9 +97,12 @@ defmodule KeenMarkdown.Extension do
       def directives, do: []
 
       @impl true
+      def raw_directives, do: []
+
+      @impl true
       def fences, do: []
 
-      defoverridable directives: 0, fences: 0
+      defoverridable directives: 0, raw_directives: 0, fences: 0
     end
   end
 end

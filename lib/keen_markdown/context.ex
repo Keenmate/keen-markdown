@@ -17,6 +17,7 @@ defmodule KeenMarkdown.Context do
   @default_extensions [
     KeenMarkdown.Extensions.Layout,
     KeenMarkdown.Extensions.Blocks,
+    KeenMarkdown.Extensions.Code,
     KeenMarkdown.Extensions.Example,
     KeenMarkdown.Extensions.Mermaid,
     KeenMarkdown.Extensions.OpenGraph
@@ -83,6 +84,15 @@ defmodule KeenMarkdown.Context do
   @doc "The built-in generic extension set, for tests and for config to build on."
   @spec default_extensions() :: [module()]
   def default_extensions, do: @default_extensions
+
+  @doc "Directive names the given extensions capture as raw (verbatim) bodies."
+  @spec raw_directives([module()]) :: [String.t()]
+  def raw_directives(extensions) do
+    for module <- extensions,
+        exports?(module, :raw_directives, 0),
+        name <- apply(module, :raw_directives, []),
+        do: name
+  end
 
   @doc "Extension registered for a `:::name` directive, or `nil`."
   @spec directive_handler(t(), String.t()) :: module() | nil
