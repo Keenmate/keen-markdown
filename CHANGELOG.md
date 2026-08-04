@@ -6,6 +6,22 @@ under Unreleased until the first tagged version.
 
 ## [Unreleased]
 
+### Added — Dual-theme (light/dark) code highlighting (2026-08-04)
+
+Code is now highlighted **once** for both light and dark, via Lumis' `:html_multi_themes` formatter
+with `default_theme: "light-dark()"` — every token colour and the block background is emitted as
+`light-dark(<light>, <dark>)`, so code follows the page's CSS `color-scheme` with no client JS, no
+re-highlight and no doubled markup. Applies to explicit `:::code`/`example` blocks (via
+`Renderer.highlight`) and prose fences (via `mdex_opts`) alike.
+
+- **`Context`** gains a `:dark_theme` (default `"github_dark"`; light stays `:theme` /
+  `"github_light"`) and a `multi_themes_formatter/3` helper; `lumis_opts/2` and `mdex_opts/1` use it.
+  A consumer toggles modes by putting `color-scheme: dark` in scope (e.g. a `.pa-mode-dark` class).
+- **Determinism fix** — Lumis lists the theme identifiers in the `<pre>` class in a non-deterministic
+  order (`lumis-themes light dark` vs `… dark light`); rendering must be byte-stable for content-hash
+  dedup, so `Renderer.normalize_themes/1` sorts them (colours are already deterministic). New tests
+  cover the `light-dark()` output and 25-render byte-determinism.
+
 ### Added — Presentation profiles: the generated vocabulary is consumer-owned (2026-08-04)
 
 The generic extensions no longer hardcode `kd-*` class strings — the class/markup vocabulary is

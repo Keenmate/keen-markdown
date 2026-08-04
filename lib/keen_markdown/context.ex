@@ -24,6 +24,7 @@ defmodule KeenMarkdown.Context do
   ]
 
   @default_theme "github_light"
+  @default_dark_theme "github_dark"
 
   @type t :: %__MODULE__{
           directives: %{String.t() => module()},
@@ -36,6 +37,7 @@ defmodule KeenMarkdown.Context do
           last_demo: String.t() | nil,
           private: map(),
           theme: String.t(),
+          dark_theme: String.t(),
           profile: Profile.t()
         }
 
@@ -49,6 +51,7 @@ defmodule KeenMarkdown.Context do
             last_demo: nil,
             private: %{},
             theme: @default_theme,
+            dark_theme: @default_dark_theme,
             profile: nil
 
   @doc """
@@ -60,7 +63,9 @@ defmodule KeenMarkdown.Context do
       then to the built-in generic set. Passing the option replaces the list wholesale,
       so a built-in can be switched off.
     * `:meta` — front matter, carried on the output.
-    * `:theme` — Lumis highlight theme.
+    * `:theme` — Lumis highlight theme for **light** mode (default `"github_light"`).
+    * `:dark_theme` — Lumis highlight theme for **dark** mode (default `"github_dark"`). Code is
+      highlighted once with both, via `light-dark()`, so it follows the page's `color-scheme`.
     * `:profile` — a `KeenMarkdown.Profile` (or overrides / module); the markup vocabulary.
       Defaults to `config :keen_markdown, :profile`, then the built-in BEM `km-*` default.
   """
@@ -77,6 +82,7 @@ defmodule KeenMarkdown.Context do
       markdown_hooks: Enum.filter(extensions, &exports?(&1, :transform_markdown, 2)),
       out: Output.new(meta),
       theme: Keyword.get(opts, :theme, @default_theme),
+      dark_theme: Keyword.get(opts, :dark_theme, @default_dark_theme),
       profile: Profile.resolve(opts)
     }
   end
@@ -132,10 +138,25 @@ defmodule KeenMarkdown.Context do
   def component(%Context{profile: profile}, slot, assigns, default_structure),
     do: Profile.component(profile, slot, assigns, default_structure)
 
-  @doc "Options for `Lumis.highlight!/2` at this context's theme."
+  @doc """
+  Options for `Lumis.highlight!/2`.
+
+  Uses the **multi-themes** formatter: every token (and the block background) is emitted once as a
+  `light-dark(<light>, <dark>)` colour, so the code follows the page's CSS `color-scheme` — no
+  client JS, no re-highlight, no doubled markup. A consumer that toggles dark mode just needs
+  `color-scheme: dark` in scope (which a `.pa-mode-dark` class typically sets).
+  """
   @spec lumis_opts(t(), String.t() | nil) :: keyword()
-  def lumis_opts(%Context{theme: theme}, language),
-    do: [formatter: {:html_inline, theme: theme, language: language}]
+  def lumis_opts(%Context{theme: light, dark_theme: dark}, language),
+    do: [formatter: multi_themes_formatter(light, dark, language)]
+
+  @doc "The Lumis dual-theme formatter tuple (light/dark via `light-dark()`)."
+  @spec multi_themes_formatter(String.t(), String.t(), String.t() | nil) :: tuple()
+  def multi_themes_formatter(light, dark, language \\ nil) do
+    opts = [themes: [light: light, dark: dark], default_theme: "light-dark()"]
+    opts = if language, do: [{:language, language} | opts], else: opts
+    {:html_multi_themes, opts}
+  end
 
   # ---- output delegation (keeps extensions from reaching into ctx.out) ----
 

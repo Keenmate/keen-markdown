@@ -96,6 +96,22 @@ defmodule KeenMarkdown.RendererTest do
       refute html =~ "highlight.js"
     end
 
+    test "dual-theme highlighting follows color-scheme via light-dark()" do
+      html = body("```js\nlet a = 1\n```\n")
+      assert html =~ "lumis-themes"
+      assert html =~ "color: light-dark("
+      assert html =~ "background-color: light-dark("
+    end
+
+    test "highlighting is byte-deterministic (theme class order normalized)" do
+      # Lumis' multi-themes formatter emits the theme identifiers in a non-deterministic order;
+      # rendering must be stable (content-hash dedup), so many renders must be byte-identical.
+      src = "```js\nlet a = 1\n```\n\n```html\n<b>x</b>\n```\n"
+      outputs = for _ <- 1..25, into: MapSet.new(), do: body(src)
+      assert MapSet.size(outputs) == 1
+      assert Enum.at(outputs, 0) =~ ~s(lumis-themes dark light)
+    end
+
     test "highlights an unlabelled fence without crashing" do
       assert body("```\nplain\n```\n") =~ "plain"
     end

@@ -54,12 +54,30 @@ defmodule KeenMarkdown.Renderer do
   @doc "Highlight a code string server-side, at the context's theme."
   @spec highlight(String.t(), String.t() | nil, Context.t()) :: iodata()
   def highlight(code, lang, ctx) do
-    Lumis.highlight!(code, Context.lumis_opts(ctx, language(lang)))
+    code |> Lumis.highlight!(Context.lumis_opts(ctx, language(lang))) |> normalize_themes()
+  end
+
+  # Lumis' multi-themes formatter lists the theme identifiers in the <pre> class in a
+  # non-deterministic order (`lumis-themes light dark` vs `… dark light`). Rendering must be
+  # byte-deterministic (content-hash dedup, §4), so sort them. The colours (`light-dark(l, d)`)
+  # are already deterministic; only this class-list order varies.
+  @themes_class_re ~r/(class="lumis lumis-themes )([a-z0-9 _-]+)"/
+
+  @spec normalize_themes(iodata()) :: String.t()
+  def normalize_themes(html) do
+    html
+    |> IO.iodata_to_binary()
+    |> then(fn s ->
+      Regex.replace(@themes_class_re, s, fn _, prefix, themes ->
+        sorted = themes |> String.split(" ", trim: true) |> Enum.sort() |> Enum.join(" ")
+        ~s(#{prefix}#{sorted}")
+      end)
+    end)
   end
 
   @doc "MDEx options for this context — GFM on, raw HTML allowed, heading ids generated."
   @spec mdex_opts(Context.t()) :: keyword()
-  def mdex_opts(%Context{theme: theme}) do
+  def mdex_opts(%Context{theme: theme, dark_theme: dark}) do
     [
       extension: [
         table: true,
@@ -72,7 +90,9 @@ defmodule KeenMarkdown.Renderer do
       # Content is trusted: it is authored, not user-supplied, so prose may use inline
       # HTML (<kbd>, <sup>, …). A host that renders untrusted input should flip this off.
       render: [unsafe: true],
-      syntax_highlight: [engine: :lumis, opts: [formatter: {:html_inline, theme: theme}]]
+      # Prose fenced code uses the same dual-theme (light-dark()) highlighting as explicit
+      # :::code blocks, so it follows the page color-scheme. MDEx supplies the per-fence language.
+      syntax_highlight: [engine: :lumis, opts: [formatter: Context.multi_themes_formatter(theme, dark)]]
     ]
   end
 
@@ -104,7 +124,7 @@ defmodule KeenMarkdown.Renderer do
 
   # No markdown transform installed: the one-shot string → HTML path (fastest).
   defp render_node({:markdown, text}, %Context{markdown_hooks: []} = ctx) do
-    html = MDEx.to_html!(text, mdex_opts(ctx))
+    html = text |> MDEx.to_html!(mdex_opts(ctx)) |> normalize_themes()
     {html, collect_headings(html, ctx)}
   end
 
@@ -114,7 +134,7 @@ defmodule KeenMarkdown.Renderer do
   defp render_node({:markdown, text}, ctx) do
     opts = mdex_opts(ctx)
     {doc, ctx} = run_markdown_transforms(MDEx.parse_document!(text, opts), ctx)
-    html = MDEx.to_html!(doc, opts)
+    html = doc |> MDEx.to_html!(opts) |> normalize_themes()
     {html, collect_headings(html, ctx)}
   end
 
