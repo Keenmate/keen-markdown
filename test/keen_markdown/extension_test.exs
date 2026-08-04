@@ -63,8 +63,8 @@ defmodule KeenMarkdown.ExtensionTest do
       out = render(":::card\nKEEP\n:::\n", extensions: [Stub])
 
       assert Output.body_html(out) =~ "KEEP"
-      assert Output.body_html(out) =~ "kd-directive-card"
-      refute Output.body_html(out) =~ "kd-card-body"
+      assert Output.body_html(out) =~ "km-directive--card"
+      refute Output.body_html(out) =~ "km-card__body"
     end
   end
 

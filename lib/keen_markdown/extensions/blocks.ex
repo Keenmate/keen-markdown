@@ -8,7 +8,7 @@ defmodule KeenMarkdown.Extensions.Blocks do
 
   use KeenMarkdown.Extension
 
-  alias KeenMarkdown.{HTML, Renderer}
+  alias KeenMarkdown.{Context, HTML, Renderer}
 
   @impl true
   def directives, do: ~w(card callout)
@@ -16,18 +16,27 @@ defmodule KeenMarkdown.Extensions.Blocks do
   @impl true
   def render({:directive, "card", attrs, children}, ctx) do
     {body, ctx} = Renderer.render_nodes(children, ctx)
-
-    {[~s(<div class="kd-card">), title(attrs["title"], "kd-card-header"),
-      ~s(<div class="kd-card-body">), body, "</div></div>"], ctx}
+    {Context.component(ctx, :card, %{title: attrs["title"], body: body}, &default_card/2), ctx}
   end
 
   def render({:directive, "callout", attrs, children}, ctx) do
     {body, ctx} = Renderer.render_nodes(children, ctx)
-    type = attrs["type"] || "info"
+    assigns = %{title: attrs["title"], body: body, type: attrs["type"] || "info"}
+    {Context.component(ctx, :callout, assigns, &default_callout/2), ctx}
+  end
 
-    {[~s(<div class="kd-callout kd-callout-#{HTML.esc(type)}">),
-      title(attrs["title"], "kd-callout-title"), ~s(<div class="kd-callout-body">), body,
-      "</div></div>"], ctx}
+  # Engine default structures (BEM `km-*`). A profile can replace either wholesale.
+  defp default_card(a, cls) do
+    [~s(<div class="#{cls.(:card)}">), title(a.title, cls.(:card_header)),
+     ~s(<div class="#{cls.(:card_body)}">), a.body, "</div></div>"]
+  end
+
+  defp default_callout(a, cls) do
+    base = cls.(:callout)
+
+    [~s(<div class="#{base} #{base}--#{HTML.esc(a.type)}">),
+     title(a.title, cls.(:callout_title)), ~s(<div class="#{cls.(:callout_body)}">), a.body,
+     "</div></div>"]
   end
 
   defp title(nil, _class), do: ""

@@ -18,13 +18,17 @@ defmodule KeenMarkdown.Extensions.Example do
 
   use KeenMarkdown.Extension
 
-  alias KeenMarkdown.Renderer
+  alias KeenMarkdown.{Context, Renderer}
 
   @impl true
   def fences, do: ["example"]
 
   @impl true
   def render({:fence, lang, _flags, code}, ctx) do
-    {[~s(<div class="kd-code kd-example">), Renderer.highlight(code, lang, ctx), "</div>"], ctx}
+    highlighted = Renderer.highlight(code, lang, ctx)
+    {Context.component(ctx, :example, %{code: highlighted}, &default_example/2), ctx}
   end
+
+  defp default_example(a, cls),
+    do: [~s(<div class="#{cls.(:code)} #{cls.(:code_example)}">), a.code, "</div>"]
 end

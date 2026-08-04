@@ -12,7 +12,7 @@ defmodule KeenMarkdown.Context do
   changed per render would defeat hashing.
   """
 
-  alias KeenMarkdown.{Context, Output}
+  alias KeenMarkdown.{Context, Output, Profile}
 
   @default_extensions [
     KeenMarkdown.Extensions.Layout,
@@ -35,7 +35,8 @@ defmodule KeenMarkdown.Context do
           counters: %{String.t() => non_neg_integer()},
           last_demo: String.t() | nil,
           private: map(),
-          theme: String.t()
+          theme: String.t(),
+          profile: Profile.t()
         }
 
   defstruct directives: %{},
@@ -47,7 +48,8 @@ defmodule KeenMarkdown.Context do
             counters: %{},
             last_demo: nil,
             private: %{},
-            theme: @default_theme
+            theme: @default_theme,
+            profile: nil
 
   @doc """
   Build a context.
@@ -59,6 +61,8 @@ defmodule KeenMarkdown.Context do
       so a built-in can be switched off.
     * `:meta` — front matter, carried on the output.
     * `:theme` — Lumis highlight theme.
+    * `:profile` — a `KeenMarkdown.Profile` (or overrides / module); the markup vocabulary.
+      Defaults to `config :keen_markdown, :profile`, then the built-in BEM `km-*` default.
   """
   @spec new(keyword()) :: t()
   def new(opts \\ []) do
@@ -72,7 +76,8 @@ defmodule KeenMarkdown.Context do
       finalize_hooks: Enum.filter(extensions, &exports?(&1, :finalize, 1)),
       markdown_hooks: Enum.filter(extensions, &exports?(&1, :transform_markdown, 2)),
       out: Output.new(meta),
-      theme: Keyword.get(opts, :theme, @default_theme)
+      theme: Keyword.get(opts, :theme, @default_theme),
+      profile: Profile.resolve(opts)
     }
   end
 
@@ -108,6 +113,24 @@ defmodule KeenMarkdown.Context do
   def fence_handler(%Context{fences: fences}, flags, lang) do
     Enum.find_value(flags, fn flag -> Map.get(fences, flag) end) || Map.get(fences, lang)
   end
+
+  # ---- presentation profile (markup vocabulary) ----
+
+  @doc "The class string for a slot under the active profile (`:card` → `\"km-card\"` by default)."
+  @spec class(t(), atom()) :: String.t()
+  def class(%Context{profile: profile}, slot), do: Profile.class(profile, slot)
+
+  @doc """
+  Render a semantic slot through the active profile.
+
+  Extensions render their children, then hand the resulting `assigns` here with the engine's
+  own `default_structure`. A Level-2 profile override for the slot takes over the markup;
+  otherwise the default runs with a `cls` closure so Level-1 class overrides apply. See
+  `KeenMarkdown.Profile`.
+  """
+  @spec component(t(), atom(), map(), Profile.structure()) :: iodata()
+  def component(%Context{profile: profile}, slot, assigns, default_structure),
+    do: Profile.component(profile, slot, assigns, default_structure)
 
   @doc "Options for `Lumis.highlight!/2` at this context's theme."
   @spec lumis_opts(t(), String.t() | nil) :: keyword()

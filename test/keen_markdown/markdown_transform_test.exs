@@ -55,7 +55,7 @@ defmodule KeenMarkdown.MarkdownTransformTest do
     # Layout renders :::col children through the same renderer, so the hook reaches them.
     html = body(":::card\n### Boxed\n:::\n", [KeenMarkdown.Extensions.Blocks, DivHeaders])
 
-    assert html =~ "kd-card"
+    assert html =~ "km-card"
     assert html =~ ~s(<div class="header-3">Boxed</div>)
   end
 end

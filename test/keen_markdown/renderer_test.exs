@@ -23,13 +23,13 @@ defmodule KeenMarkdown.RendererTest do
       html = body(":::columns\nSTRAY\n:::col\na\n:::\n:::\n")
 
       assert html =~ "STRAY"
-      assert html =~ "kd-span"
+      assert html =~ "km-columns__span"
       # One real column, so the grid stays a single track.
       assert html =~ "grid-template-columns: repeat(1, 1fr)"
     end
 
     test "assigns no accent by default" do
-      refute body(":::columns\n:::col{title=A}\na\n:::\n:::\n") =~ "kd-accent-"
+      refute body(":::columns\n:::col{title=A}\na\n:::\n:::\n") =~ "km-col__header--"
     end
   end
 
@@ -45,23 +45,23 @@ defmodule KeenMarkdown.RendererTest do
     test "assigns accents by column position" do
       html = body(":::showcase\n:::col{title=A}\na\n:::\n:::col{title=B}\nb\n:::\n:::col{title=C}\nc\n:::\n:::\n")
 
-      assert html =~ "kd-accent-blue"
-      assert html =~ "kd-accent-green"
-      assert html =~ "kd-accent-cyan"
+      assert html =~ "km-col__header--blue"
+      assert html =~ "km-col__header--green"
+      assert html =~ "km-col__header--cyan"
     end
 
     test "an explicit accent overrides the positional one" do
       html = body(":::showcase\n:::col{title=A accent=cyan}\na\n:::\n:::\n")
 
-      assert html =~ "kd-accent-cyan"
-      refute html =~ "kd-accent-blue"
+      assert html =~ "km-col__header--cyan"
+      refute html =~ "km-col__header--blue"
     end
 
     test "renders title and subtitle chrome" do
       html = body(~s(:::showcase{title="T" subtitle="S"}\n:::col\na\n:::\n:::\n))
 
-      assert html =~ ~s(<h3 class="kd-showcase-title">T</h3>)
-      assert html =~ ~s(<p class="kd-showcase-sub">S</p>)
+      assert html =~ ~s(<h3 class="km-showcase__title">T</h3>)
+      assert html =~ ~s(<p class="km-showcase__subtitle">S</p>)
     end
 
     test "escapes chrome text" do
@@ -91,7 +91,7 @@ defmodule KeenMarkdown.RendererTest do
     test "highlights a plain fence server-side with inline styles" do
       html = body("```js\nlet a = 1\n```\n")
 
-      assert html =~ ~s(<div class="kd-code">)
+      assert html =~ ~s(<div class="km-code">)
       assert html =~ "style=\"color:"
       refute html =~ "highlight.js"
     end
@@ -103,7 +103,7 @@ defmodule KeenMarkdown.RendererTest do
     test "an example fence is highlighted, marked, and not executed" do
       out = render("```js example\nlet a = 1\n```\n")
 
-      assert Output.body_html(out) =~ ~s(<div class="kd-code kd-example">)
+      assert Output.body_html(out) =~ ~s(<div class="km-code km-code--example">)
       assert Output.footer_html(out) == ""
     end
   end
@@ -113,7 +113,7 @@ defmodule KeenMarkdown.RendererTest do
       html = body(":::totally-unknown\nKEEP_ME\n:::\n")
 
       assert html =~ "KEEP_ME"
-      assert html =~ "kd-directive-totally-unknown"
+      assert html =~ "km-directive--totally-unknown"
     end
   end
 end

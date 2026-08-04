@@ -83,7 +83,8 @@ defmodule KeenMarkdown.Renderer do
       nil ->
         # Unknown directive: keep the children rather than dropping the block.
         {html, ctx} = render_nodes(children, ctx)
-        {[~s(<div class="kd-directive kd-directive-#{HTML.esc(name)}">), html, "</div>"], ctx}
+        base = Context.class(ctx, :directive)
+        {[~s(<div class="#{base} #{base}--#{HTML.esc(name)}">), html, "</div>"], ctx}
 
       module ->
         module.render(node, ctx)
@@ -92,7 +93,7 @@ defmodule KeenMarkdown.Renderer do
 
   defp render_node({:fence, lang, flags, code} = node, ctx) do
     case Context.fence_handler(ctx, flags, lang) do
-      nil -> {[~s(<div class="kd-code">), highlight(code, lang, ctx), "</div>"], ctx}
+      nil -> {[~s(<div class="#{Context.class(ctx, :code)}">), highlight(code, lang, ctx), "</div>"], ctx}
       module -> module.render(node, ctx)
     end
   end

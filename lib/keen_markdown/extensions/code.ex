@@ -20,7 +20,7 @@ defmodule KeenMarkdown.Extensions.Code do
 
   use KeenMarkdown.Extension
 
-  alias KeenMarkdown.Renderer
+  alias KeenMarkdown.{Context, Renderer}
 
   @impl true
   def directives, do: ["code"]
@@ -32,8 +32,11 @@ defmodule KeenMarkdown.Extensions.Code do
   def render({:directive, "code", attrs, children}, ctx) do
     code = raw_text(children)
     lang = attrs["lang"] || attrs["language"]
-    {[~s(<div class="kd-code">), Renderer.highlight(code, lang, ctx), "</div>"], ctx}
+    highlighted = Renderer.highlight(code, lang, ctx)
+    {Context.component(ctx, :code, %{code: highlighted}, &default_code/2), ctx}
   end
+
+  defp default_code(a, cls), do: [~s(<div class="#{cls.(:code)}">), a.code, "</div>"]
 
   # The raw body arrives as a single `{:raw, text}` child; trim only surrounding blank
   # lines so the code's own indentation is preserved.

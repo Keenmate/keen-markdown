@@ -34,6 +34,16 @@ defmodule KeenMarkdown do
   or per call:
 
       KeenMarkdown.render(source, extensions: [KeenMarkdown.Extensions.Layout, MyApp.Foo])
+
+  ## Presentation profiles
+
+  *What* the generic vocabulary renders to is not fixed. The generic extensions emit a default
+  BEM `km-*` vocabulary, but a consumer can swap the class names (Level 1) or the whole markup
+  (Level 2) via a `KeenMarkdown.Profile` — so the same document can drive keen-docs, a
+  pure-admin page or another site, each with its own classes/components:
+
+      config :keen_markdown, :profile, %KeenMarkdown.Profile{classes: %{card: "pa-card"}}
+      KeenMarkdown.render(source, profile: MyApp.Markup.profile())
   """
 
   alias KeenMarkdown.{Context, DirectiveParser, Frontmatter, Output, Renderer}

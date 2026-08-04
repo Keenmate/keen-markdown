@@ -6,6 +6,30 @@ under Unreleased until the first tagged version.
 
 ## [Unreleased]
 
+### Added — Presentation profiles: the generated vocabulary is consumer-owned (2026-08-04)
+
+The generic extensions no longer hardcode `kd-*` class strings — the class/markup vocabulary is
+now a **profile** the consumer supplies, so keen-docs, cafeindustrial.cz and a pure-admin page can
+each get their own markup from the same document. The engine owns a **default**, never a mandate.
+
+- **`KeenMarkdown.Profile`** — a struct with two override levels, both optional and merged over the
+  default: **Level 1** `classes` (slot → class string; a rebrand, same structure) and **Level 2**
+  `components` (slot → `(assigns, cls) -> iodata`; the *whole* markup — a different element, BEM,
+  or a HEEx component tag). `resolve/1` reads `opts[:profile]` → `config :keen_markdown, :profile`
+  → the built-in default; accepts a `%Profile{}`, a `classes`/`components` map, or a module with
+  `profile/0`.
+- **Default vocabulary is now BEM `km-*`** (`km-card`, `km-card__header`, `km-callout--warning`,
+  `km-columns__span`, `km-col__header--blue`, `km-code--example`, `km-directive--<name>`). The old
+  default was `kd-*` ("keen-**d**ocs" — a consumer's brand baked into the engine); it's now `km-*`
+  ("keen-**m**arkdown", the engine's own), and `kd-*` is just what *one* consumer may override to.
+- **`Context`** carries the resolved `profile` and exposes `class/2` and `component/4`; the generic
+  extensions (`Blocks`, `Layout`, `Code`, `Example`) and the renderer's unknown-directive / plain-
+  fence fallbacks render through it. `Mermaid`/`OpenGraph` emit no vocabulary classes and are
+  unchanged.
+- Tests: assertions moved to `km-*`; new `profile_test.exs` covers Level 1, Level 2, partial merge,
+  string keys and `resolve/1` precedence. `Context.next_id/next_demo_id` id prefixes are unchanged
+  (a caller-supplied concern, e.g. keen-docs' demo pairing) — this is about the *class* vocabulary.
+
 ### Added — Raw-body directives + `:::code` (2026-08-03)
 
 A directive can now capture its body **verbatim** instead of parsing it as nested markdown —
