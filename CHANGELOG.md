@@ -26,6 +26,11 @@ each get their own markup from the same document. The engine owns a **default**,
   extensions (`Blocks`, `Layout`, `Code`, `Example`) and the renderer's unknown-directive / plain-
   fence fallbacks render through it. `Mermaid`/`OpenGraph` emit no vocabulary classes and are
   unchanged.
+- **`Layout` now passes each column's width into the `:col` assigns** — `width: {part, total}`
+  parsed from the `cols=` spec (`{80, 100}` for the first of `80/20`, `{1, 3}` for an equal third),
+  or `nil` for a standalone `:::col`. The engine default ignores it (the container sizes columns);
+  a profile can use it to size each column itself — e.g. a flex grid where width lives on the
+  column. Additive: default output byte-identical, all tests unchanged.
 - Tests: assertions moved to `km-*`; new `profile_test.exs` covers Level 1, Level 2, partial merge,
   string keys and `resolve/1` precedence. `Context.next_id/next_demo_id` id prefixes are unchanged
   (a caller-supplied concern, e.g. keen-docs' demo pairing) — this is about the *class* vocabulary.

@@ -33,38 +33,44 @@ defmodule KeenMarkdown.Extensions.Layout do
   end
 
   def render({:directive, "col", attrs, children}, ctx),
-    do: column(attrs, children, attrs["accent"], ctx)
+    do: column(attrs, children, attrs["accent"], nil, ctx)
 
   # ---- grid ----
 
   defp grid(attrs, children, ctx, accents?) do
     columns = Enum.count(children, &col?/1)
+    widths = col_widths(attrs["cols"], columns)
 
     {parts, ctx, _index} =
       Enum.reduce(children, {[], ctx, 0}, fn child, {acc, ctx, index} ->
-        place(child, acc, ctx, index, accents?)
+        place(child, acc, ctx, index, accents?, widths)
       end)
 
     assigns = %{template: template(attrs["cols"], columns), body: Enum.reverse(parts)}
     {Context.component(ctx, :columns, assigns, &default_columns/2), ctx}
   end
 
-  defp place({:directive, "col", attrs, children}, acc, ctx, index, accents?) do
-    {html, ctx} = column(attrs, children, accent(attrs["accent"], index, accents?), ctx)
+  defp place({:directive, "col", attrs, children}, acc, ctx, index, accents?, widths) do
+    accent = accent(attrs["accent"], index, accents?)
+    {html, ctx} = column(attrs, children, accent, Enum.at(widths, index), ctx)
     {[html | acc], ctx, index + 1}
   end
 
   # Anything that is not a column spans the whole row instead of being silently
   # dropped (showcase used to) or shifting the grid (columns used to).
-  defp place(node, acc, ctx, index, _accents?) do
+  defp place(node, acc, ctx, index, _accents?, _widths) do
     {html, ctx} = Renderer.render_nodes([node], ctx)
     span = Context.component(ctx, :span, %{body: html}, &default_span/2)
     {[span | acc], ctx, index}
   end
 
-  defp column(attrs, children, accent, ctx) do
+  # `width` is this column's share as an integer `{part, total}` pair (e.g. `{80, 100}` for the
+  # first of `cols="80/20"`, `{1, 3}` for an equal third), or `nil` for a standalone `:::col`.
+  # The engine default ignores it (the container's grid-template sizes columns); a profile can use
+  # it to size each column itself — e.g. a flex/`pa-col` grid where the width lives on the column.
+  defp column(attrs, children, accent, width, ctx) do
     {body, ctx} = Renderer.render_nodes(children, ctx)
-    assigns = %{title: attrs["title"], accent: accent, body: body}
+    assigns = %{title: attrs["title"], accent: accent, width: width, body: body}
     {Context.component(ctx, :col, assigns, &default_col/2), ctx}
   end
 
@@ -113,6 +119,24 @@ defmodule KeenMarkdown.Extensions.Layout do
     spec
     |> String.split(~r{[/\s]+}, trim: true)
     |> Enum.map_join(" ", &"#{&1}fr")
+  end
+
+  # Per-column `{part, total}` shares, parsed from the same `cols` spec as `template/2`. Absent
+  # spec -> equal `{1, count}` shares. Kept as integers so a profile can size columns exactly and
+  # deterministically. `nil` count-guarded so a zero-column block doesn't divide by zero.
+  defp col_widths(nil, count), do: List.duplicate({1, max(count, 1)}, count)
+
+  defp col_widths(spec, _count) do
+    parts = spec |> String.split(~r{[/\s]+}, trim: true) |> Enum.map(&to_int/1)
+    total = Enum.sum(parts)
+    Enum.map(parts, &{&1, total})
+  end
+
+  defp to_int(s) do
+    case Integer.parse(s) do
+      {n, _} -> n
+      :error -> 1
+    end
   end
 
   @doc "Accent colours assigned by position inside a `:::showcase`."
