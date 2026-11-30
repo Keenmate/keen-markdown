@@ -140,6 +140,7 @@ defmodule KeenMarkdown.DirectiveParser do
   end
 
   # ---- {key=val key2="v2" bare} attribute parser ----
+  # Keys may contain `-` and `.` (`data-set=…`, `complaint.channel=phone` — a namespaced key).
 
   @doc false
   def parse_attrs(nil), do: %{}
@@ -152,7 +153,7 @@ defmodule KeenMarkdown.DirectiveParser do
       |> String.trim_trailing("}")
 
     # 5 capture groups -> each scan match is [full, key, dquoted, squoted, bare, flag]
-    ~r/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))|([\w-]+)/
+    ~r/([\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S+))|([\w.-]+)/
     |> Regex.scan(inner)
     |> Enum.reduce(%{}, fn match, m ->
       case pad(match) do

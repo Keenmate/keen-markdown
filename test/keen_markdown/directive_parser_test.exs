@@ -39,6 +39,11 @@ defmodule KeenMarkdown.DirectiveParserTest do
       assert [{:directive, "columns", %{"cols" => "80/20", "data-set" => "languages"}, _}] =
                DirectiveParser.parse(~s(:::columns{cols="80/20" data-set=languages}\nx\n:::\n))
     end
+
+    test "keeps dotted (namespaced) keys" do
+      assert [{:directive, "when", %{"complaint.channel" => "phone", "complaint.vip" => "true"}, _}] =
+               DirectiveParser.parse(~s(:::when{complaint.channel=phone complaint.vip=true}\nx\n:::\n))
+    end
   end
 
   describe "fences" do
