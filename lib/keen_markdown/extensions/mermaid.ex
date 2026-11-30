@@ -23,11 +23,22 @@ defmodule KeenMarkdown.Extensions.Mermaid do
     {~s(<pre class="mermaid">#{HTML.esc(code)}</pre>), Context.put_asset(ctx, @asset_key, :footer, runtime())}
   end
 
+  # A diagram laid out while hidden (a closed <details>, an inactive tab, a conditional branch that
+  # doesn't apply) measures zero and renders broken, and mermaid never redraws it. So each diagram
+  # renders the first time it has a box: a ResizeObserver reports every element once at start and
+  # again when it goes from `display: none` to shown.
   defp runtime do
     """
     <script type="module">
     import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@#{@version}/dist/mermaid.esm.min.mjs";
-    mermaid.initialize({ startOnLoad: true });
+    mermaid.initialize({ startOnLoad: false });
+    const ro = new ResizeObserver((entries) => {
+      const nodes = entries.filter((e) => e.contentRect.width > 0).map((e) => e.target);
+      if (!nodes.length) return;
+      nodes.forEach((el) => ro.unobserve(el));
+      mermaid.run({ nodes });
+    });
+    document.querySelectorAll("pre.mermaid").forEach((el) => ro.observe(el));
     </script>
     """
   end
