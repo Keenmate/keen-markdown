@@ -38,6 +38,9 @@ defmodule KeenMarkdown.Extensions.Mermaid do
     """
     <script type="module">
     import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@#{@version}/dist/mermaid.esm.min.mjs";
+    // Off before window `load`: mermaid's own start-on-load would draw every diagram, hidden ones too.
+    mermaid.startOnLoad = false;
+    mermaid.initialize({ startOnLoad: false });
     const diagrams = [...document.querySelectorAll("pre.mermaid")];
     diagrams.forEach((el) => { el.dataset.mermaidSource = el.textContent; });
     const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
